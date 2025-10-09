@@ -1,0 +1,184 @@
+/model/Event.java
+package model; import java.util.*;
+public class Event { private int eventId; private String name; private String date; private Venue venue;
+
+public Event(int eventId, String name, String date, Venue venue) { this.eventId = eventId;
+this.name = name;
+this.date = date; this.venue = venue;
+}
+
+public int getEventId() { return eventId; } public String getName() { return name; } public String getDate() { return date; } public Venue getVenue() { return venue; }
+
+
+public String getDetails() {
+return "Event: " + name + " | Date: " + date + " | Venue: " + venue.getName();
+}
+}
+
+//model/Venue.java
+
+package model; import java.util.*;
+
+public class Venue { private int venueId; private String name; private String location; private List<Seat> seats;
+
+public Venue(int venueId, String name, String location) { this.venueId = venueId;
+this.name = name; this.location = location;
+this.seats = new ArrayList<>();
+}
+
+public void addSeat(Seat seat) { seats.add(seat);
+}
+
+public List<Seat> getSeats() { return seats;
+}
+
+public List<Seat> getAvailableSeats() { List<Seat> available = new ArrayList<>(); for (Seat s : seats) {
+if (!s.isBooked()) available.add(s);
+}
+return available;
+}
+
+public String getName() { return name; }
+}
+
+//model/Seat.java
+
+package model;
+
+public class Seat { private int seatId;
+private String seatNumber; private boolean isBooked;
+
+public Seat(int seatId, String seatNumber) { this.seatId = seatId;
+this.seatNumber = seatNumber; this.isBooked = false;
+}
+public boolean isBooked() { return isBooked; } public void bookSeat() throws Exception {
+if (isBooked)
+throw new Exception("Seat already booked!"); isBooked = true;
+}
+
+public void cancelSeat() { isBooked = false;
+}
+public String getSeatNumber() { return seatNumber; } @Override
+public String toString() {
+return seatNumber + (isBooked ? " [X]" : " [ ]");
+}
+}
+
+//model/Customer.java
+
+package model;
+
+public class Customer { private int customerId; private String name; private String email;
+
+public Customer(int customerId, String name, String email) { this.customerId = customerId;
+this.name = name; this.email = email;
+}
+
+public String getDetails() {
+return "Customer: " + name + " (" + email + ")";
+}
+}
+
+//model/BookingItem.java
+
+package model;
+public class BookingItem { private Event event; private Seat seat;
+private double price;
+public BookingItem(Event event, Seat seat, double price) { this.event = event;
+this.seat = seat; this.price = price;
+}
+public double getPrice() { return price; } public String getDetails() {
+return "Seat: " + seat.getSeatNumber() + " | Event: " + event.getName() + " | Price: " + price;
+}
+}
+
+//model/Booking.java
+
+package model; import java.util.*;
+
+public class Booking { private int bookingId; private Customer customer;
+private List<BookingItem> items; private double totalAmount;
+
+public Booking(int bookingId, Customer customer) { this.bookingId = bookingId;
+this.customer = customer; this.items = new ArrayList<>();
+}
+
+public void addItem(BookingItem item) { items.add(item);
+totalAmount += item.getPrice();
+}
+
+public void confirmBooking() {
+System.out.println("Booking Confirmed for " + customer.getDetails()); for (BookingItem item : items)
+System.out.println(" -> " + item.getDetails()); System.out.println("Total: ₹" + totalAmount);
+}
+
+public void cancelBooking() { for (BookingItem item : items)
+item.seat.cancelSeat();
+System.out.println("Booking Cancelled. Refund may apply.");
+}
+
+}
+
+
+
+//model/Cancellation.java
+package model;
+public class Cancellation { private int cancelId; private Booking booking; private double fee;
+public Cancellation(int cancelId, Booking booking) { this.cancelId = cancelId;
+this.booking = booking; this.fee = calculateFee();
+}
+
+public double calculateFee() {
+return booking == null ? 0 : 0.1 * 100; // 10% dummy fee
+}
+
+public void generateReceipt() { System.out.println("Cancellation Receipt: Fee ₹" + fee);
+}
+}
+
+//main/EventTicketingSystem.java
+
+package main; import model.*; import java.util.*;
+
+public class EventTicketingSystem { public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+Venue venue = new Venue(1, "Grand Hall", "Chennai");
+for (int i = 1; i <= 5; i++) venue.addSeat(new Seat(i, "S" + i));
+Event event = new Event(1, "Music Concert", "2025-12-20", venue);
+
+Customer cust = new Customer(1, "Nivetha", "nivetha@mail.com"); Booking booking = null;
+
+while (true) {
+System.out.println("\n--- Event Ticketing System ---"); System.out.println("1. Display Events & Seats"); System.out.println("2. Book Seat"); System.out.println("3. Cancel Booking"); System.out.println("4. Exit");
+System.out.print("Enter choice: "); int ch = sc.nextInt();
+
+switch (ch) { case 1:
+System.out.println(event.getDetails()); System.out.println("Available Seats:");
+for (Seat s : venue.getSeats()) System.out.println(s); break;
+case 2:
+System.out.print("Enter Seat Number to Book (e.g., S1): "); String sn = sc.next();
+Seat selected = null;
+for (Seat s : venue.getSeats())
+if (s.getSeatNumber().equalsIgnoreCase(sn)) selected = s; if (selected == null) System.out.println("Invalid seat!");
+else {
+try {
+selected.bookSeat();
+booking = new Booking(100, cust);
+booking.addItem(new BookingItem(event, selected, 500.0)); booking.confirmBooking();
+} catch (Exception e) { System.out.println(e.getMessage());
+}
+}
+break; case 3:
+if (booking != null) { booking.cancelBooking();
+Cancellation c = new Cancellation(1, booking); c.generateReceipt();
+} else {
+System.out.println("No booking found!");
+}
+break; case 4:
+System.out.println("Exiting... Thank you!"); sc.close();
+System.exit(0); default:
+System.out.println("Invalid choice!");
+}
+}
+}
+}
